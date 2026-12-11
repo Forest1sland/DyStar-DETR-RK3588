@@ -18,7 +18,7 @@ DyStar-DETR 以 RT-DETR 为基线，将骨干替换为 StarNet-S3，去除编码
 | 部署平台 | ROCK 5B / RK3588（3× Cortex-A76 + 3× NPU core + Mali-G610） |
 | 精度协议 | COCO bbox，`maxDets = [1, 10, 500]`，548 张 val，640×640 拉伸 |
 | 精度 | **AP 30.01 / AP50 48.81**（RKNN） · AP 30.45 / AP50 49.33（PyTorch、ONNX FP32） |
-| 延迟 | **214.6 ms（最优） / 227.1 ms（均值）** 单帧端到端（`--latency`，n=25，定频） |
+| 延迟 | **214.6 ms（最优）** 单帧端到端（`--latency`，n=25，定频）；均值 217.7–241.7 ms 区间抖动，见 `docs/06` §6.0 |
 | 吞吐 | **9.82 FPS**（3 实例 1:1:1 绑核） · 4.28 FPS（单实例） · 10.54 FPS（5 实例） |
 | 量化代价 | AP −0.44 / AP50 −0.52（相对 FP32 ONNX） |
 
@@ -161,7 +161,7 @@ runtime/build/rtdetr_pipeline \
 | read（输出同步） | CPU | 0.2 ms |
 | bridge（反量化 + 重排） | CPU · NEON + OpenMP | 3.0 ms |
 | decoder（Model B） | NPU + Mali GPU | 117.2 ms |
-| **端到端** | | **227.1 ms 均值 / 214.6 ms 最优** |
+| **端到端** | | **214.6 ms 最优 / 227.1 ms 均值**（均值重复实测区间 217.7–241.7 ms） |
 
 同条件 FP16 整模型基线为 **356.4 ms 均值 / 323.5 ms 最优**，故 A/B 拆分 + 混合量化的延迟收益为 **1.57×（均值）/ 1.51×（最优）**。
 

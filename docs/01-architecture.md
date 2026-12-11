@@ -59,7 +59,8 @@
 3. 读取两个 `RKNN_QUERY_CUSTOM_STRING`，非空且不相等则拒绝启动（防止 A/B 版本错配，build id 为 `dystar-v1`）；
 4. 查询全部输入/输出 attr，打印每路特征的 `scale` / `zp`；
 5. 校验 Model B 输入 shape 与 Model A 输出 shape 一致（`dims[1..3]` 对调比较，因一侧 NCHW、一侧 NC1HWC2）；
-6. `RTDETR_PACKED_BRIDGE=1` 时尝试绑定原生输出，失败则回落 NCHW 路径；
-7. 绑定输入内存与四个 decoder 输入内存。
+6. `RTDETR_PACKED_BRIDGE=1` 时走原生 NC1HWC2 打包交接；**没有标量回落**——`=0` 时 `feat3`（`scale=1, zp=0`）在 `prepare_buffers` 里被判为不可用，启动直接失败（`split_detector.cc:240`）；
+7. 输入零拷贝只接受一种编码：`INT8 / NHWC / zp=-128 / scale=1/255`（`split_detector.cc:258-266`）。量化参数不满足即 `unsupported native image encoding`，所以 Model A 必须是 INT8 输入的 hybrid 模型，纯 FP16 编译的 prefix 无法接入这条路径；
+8. 绑定输入内存与四个 decoder 输入内存。
 
 第 3 步是唯一的“版本锁”：只要 A 或 B 之一被重新编译而另一份没跟上，进程会在启动时报错，而不是在推理时输出垃圾。

@@ -24,6 +24,8 @@
 
 **均值被 DVFS 放大 1.49×，最优值只放大 1.14×**——因为最优值出现在时钟已爬到上限之后，均值里混入了整段爬频过程。这解释了历史记录里为什么同一个模型会测出 465 / 453 / 424 ms、3.86 / 3.25 / 4.28 FPS 等多组数字：它们不是模型差异，是时钟状态差异。
 
+**锁频后均值仍有 ±6% 抖动，最优值稳定**：同一二进制、同一模型重复测量，`--latency` 单帧均值落在 217.7–241.7 ms，最优值稳定在 214.6–216.0 ms。抖动来自 4 线程（`OMP_NUM_THREADS=4`）争用的尾部，把 `OMP_NUM_THREADS` 设为 1 后均值收敛到 217.7 ms（最优 216.0 ms 不变），3 worker 吞吐不变（9.83 vs 9.82 FPS）。**转述延迟时应同时给“最优值”和“均值区间”，只给一个均值会让重复实验对不上。**
+
 ⚠️ 本 BSP 内核的 devfreq 节点**没有** `userspace` governor（只有 `rknpu_ondemand` / `dmc_ondemand` / `simple_ondemand`），也没有 `userspace/set_freq`。因此「写 `userspace` 再 `set_freq`」的常见做法在 ROCK 5B 上静默失效。可靠做法是把 `min_freq` 抬到 `max_freq`：
 
 ```bash

@@ -175,8 +175,8 @@ push_frame ─► q_raw_(cap 16) ─► worker_pre ×2 ─► q_npu_(cap 16) ─
 | 变量 | 默认 | 作用 |
 |---|---|---|
 | `RTDETR_STRETCH` | 未设 | `1` 时直接拉伸到 640×640。**必须设**，否则 letterbox 使 AP50 从 48.81 掉到 34.29 |
-| `RTDETR_PACKED_BRIDGE` | 未设 | `1` 时启用原生 NC1HWC2 交接与 FP16 共享 |
-| `OMP_NUM_THREADS` | 由系统定 | 建议 4（A76 大核数） |
+| `RTDETR_PACKED_BRIDGE` | 未设 | `1` 时启用原生 NC1HWC2 交接与 FP16 共享。**不是可选项**：`=0`（或未设）时 `feat3`（`scale=1, zp=0`）没有标量交接路径，启动即失败（`split_detector.cc:240`），代码里不存在“回落 NCHW”的分支 |
+| `OMP_NUM_THREADS` | 由系统定 | 建议 4（A76 大核数）。实测该值只影响单帧均值的尾部（4 线程均值 217–242 ms 抖动），`--latency` 最优值与 3 worker 吞吐（9.82/9.83 FPS）不受影响 |
 | `RTDETR_DST` | `heap` | `dma` 时输入缓冲走 DRM/PRIME |
 | `RTDETR_NO_RGA` | 未设 | 强制走 OpenCV 预处理，用于定位 RGA 问题 |
 | `RTDETR_SPLIT_DEBUG` | 未设 | 打印前两帧的交接张量范围 |
