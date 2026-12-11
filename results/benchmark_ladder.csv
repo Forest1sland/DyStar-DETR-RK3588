@@ -8,8 +8,8 @@ stage,config,queries_layers,precision,prefix_ms,bridge_ms,decoder_ms,e2e_mean_ms
 6,omp_bridge,150q/2L,mixed,131.6,8.65,116.5,272.7,254.3,dvfs,missing,bridge OpenMP 4 线程；fps_3worker 11.76 亦为未锁频
 7,decoder_int8_experiment,150q/2L,INT8 decoder,,,crash,,,dvfs,missing,运行时崩溃 std::out_of_range: map::at
 8,decoder_o3_experiment,150q/2L,mixed,,,205.1,,,dvfs,missing,optimization_level=3 反而变慢（对照 183.0 ms）
-9,final_split,300q/3L,prefix INT8 + 6×SimAM/P5 FP16 / decoder FP16,103.5,3.0,117.2,227.1,214.6,pinned,present,最终版；`scripts/lock_freq.sh once`
-10,fp16_whole,300q/3L,FP16,,,,356.4,323.5,pinned,present,整模型基线（rtdetr_mine_fp16.rknn）
-11,onnx_fp32,300q/3L,FP32,,,,1556.8,1538.2,pinned,present,ONNX Runtime 1.32 CPUEP，intra_op=8；吞吐 0.65 FPS
-12,q150l2_single,150q/2L,FP16,,,,292.8,290.8,pinned,present,单模型 FP16；**不是**阶梯 2–6 的 INT8 拆分档，不可替代
-13,l1_single,300q,FP16,,,,284.7,284.5,pinned,present,单模型 FP16；层数配置未在仓库记录，仅作参考
+9,final_split,300q/3L,prefix INT8 + 6×SimAM/P5 FP16 / decoder FP16,99.2,2.8,108.8,215.0,214.7,pinned_npu_gpu_cpu_ddr,present,"最终版；lock_freq.sh once（含 dmc/min_freq=2.112 GHz）；3 轮 --latency 稳态"
+10,fp16_whole,300q/3L,FP16,,,,321.9,320.2,pinned_npu_gpu_cpu_ddr,present,整模型基线 rtdetr_mine_fp16.rknn；同批 3 轮
+11,onnx_fp32,300q/3L,FP32,,,,1424.2,,pinned_npu_gpu_cpu_ddr,present,ONNX Runtime 1.32 CPUEP intra_op=8；吞吐 0.70 FPS；DDR 锁频后比历史 1569 ms 快 9%
+12,q150l2_single,150q/2L,FP16,,,,290.7,289.7,pinned_npu_gpu_cpu_ddr,present,"单模型 FP16；不是阶梯 2–6 的 INT8 拆分档，不可替代"
+13,l1_single,300q/1L,FP16,,,,284.6,283.5,pinned_npu_gpu_cpu_ddr,present,单模型 FP16；1 层 decoder 由 GridSample=4 定性（300q/3L 为 12）

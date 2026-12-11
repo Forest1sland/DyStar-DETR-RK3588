@@ -18,8 +18,8 @@ DyStar-DETR 以 RT-DETR 为基线，将骨干替换为 StarNet-S3，去除编码
 | 部署平台 | ROCK 5B / RK3588（3× Cortex-A76 + 3× NPU core + Mali-G610） |
 | 精度协议 | COCO bbox，`maxDets = [1, 10, 500]`，548 张 val，640×640 拉伸 |
 | 精度 | **AP 30.01 / AP50 48.81**（RKNN） · AP 30.45 / AP50 49.33（PyTorch、ONNX FP32） |
-| 延迟 | **214.6 ms（最优）** 单帧端到端（`--latency`，n=25，定频）；均值 217.7–241.7 ms 区间抖动，见 `docs/06` §6.0 |
-| 吞吐 | **9.82 FPS**（3 实例 1:1:1 绑核） · 4.28 FPS（单实例） · 10.54 FPS（5 实例） |
+| 延迟 | **214.7 ms（最优）/ 215.0 ms（均值）** 单帧端到端（`--latency`，n=25，CPU/NPU/GPU/DDR 全锁） |
+| 吞吐 | **9.88 FPS**（3 实例 1:1:1 绑核） · 4.32 FPS（单实例） · 10.53 FPS（5 实例） |
 | 量化代价 | AP −0.44 / AP50 −0.52（相对 FP32 ONNX） |
 
 ---
@@ -153,44 +153,47 @@ runtime/build/rtdetr_pipeline \
 
 ## 5. 性能
 
-单帧端到端（`--latency` 串行、n=25，RK3588 定频：CPU `performance` 1.8/2.3/2.3 GHz、NPU 1.0 GHz、Mali 1.0 GHz）：
+单帧端到端（`--latency` 串行、n=25，RK3588 全锁：CPU `performance` 1.8/2.3/2.3 GHz、NPU 1.0 GHz、Mali 1.0 GHz、DDR 2.112 GHz）：
 
 | 分段 | 执行单元 | 耗时 |
 |---|---|---|
-| backbone（Model A） | NPU ×3 | 103.5 ms |
-| read（输出同步） | CPU | 0.2 ms |
-| bridge（反量化 + 重排） | CPU · NEON + OpenMP | 3.0 ms |
-| decoder（Model B） | NPU + Mali GPU | 117.2 ms |
-| **端到端** | | **214.6 ms 最优 / 227.1 ms 均值**（均值重复实测区间 217.7–241.7 ms） |
+| backbone（Model A） | NPU ×3 | 99.2 ms |
+| read（输出同步） | CPU | 0.1 ms |
+| bridge（反量化 + 重排） | CPU · NEON + OpenMP | 2.8 ms |
+| decoder（Model B） | NPU + Mali GPU | 108.8 ms |
+| **端到端** | | **214.7 ms 最优 / 215.0 ms 均值**（稳态；首轮冷启动均值为 239 ms） |
 
-同条件 FP16 整模型基线为 **356.4 ms 均值 / 323.5 ms 最优**，故 A/B 拆分 + 混合量化的延迟收益为 **1.57×（均值）/ 1.51×（最优）**。
+同条件 FP16 整模型基线为 **321.9 ms 均值 / 320.2 ms 最优**，故 A/B 拆分 + 混合量化的延迟收益为 **1.50×（均值）/ 1.49×（最优）**。
 
 并发（吞吐模式，`-N 120 --warmup 20`，`--cores split`，同一批 120 图）：
 
 | 实例数 | 绑核 | 吞吐 | 折算单帧 | 相对 1 实例 |
 |---|---|---|---|---|
-| 1 | `CORE_0_1_2` | 4.28 FPS | 234 ms | 1.00× |
-| 2 | `idx % 3` → `CORE_0/1` | 7.34 FPS | 136 ms | 1.71× |
-| 3 | `idx % 3` → `CORE_0/1/2` | 9.82 FPS | 102 ms | 2.29× |
-| 4 | 超订 | 10.11 FPS | 99 ms | 2.36× |
-| 5 | 超订 | **10.54 FPS** | 95 ms | 2.46× |
+| 1 | `CORE_0_1_2` | 4.32 FPS | 231 ms | 1.00× |
+| 2 | `idx % 3` → `CORE_0/1` | 7.19 FPS | 139 ms | 1.66× |
+| 3 | `idx % 3` → `CORE_0/1/2` | 9.88 FPS | 101 ms | 2.29× |
+| 4 | 超订 | 10.19 FPS | 98 ms | 2.36× |
+| 5 | 超订 | **10.53 FPS** | 95 ms | 2.44× |
 
-同 3 实例配置下 FP16 整模型为 6.39 FPS，最终版 9.82 FPS，**1.54×**。单实例 4.28 FPS ⇔ 234 ms/帧，与上表分段之和（103.5 + 0.2 + 3.0 + 117.2 ≈ 224 ms）在 4% 内吻合。
+同 3 实例配置下 FP16 整模型为 6.38 FPS，最终版 9.88 FPS，**1.55×**。3 实例扩展比 2.29×，瓶颈是 NPU 三核 + DDR 带宽共用（backbone/decoder 各慢 1.41×/1.48×），不是 GPU 串行化。
 
-基线对照（同一次锁频会话，同一批 120 图）：
+基线对照（同一次全锁会话，同一批 120 图，3 轮 `--latency`）：
 
-| 构建 | 单帧均值 | 1 worker | 3 worker |
-|---|---|---|---|
-| FP32 ONNX（ONNX Runtime，intra=8） | 1556.8 ms | 0.65 FPS | — |
-| 整模型 FP16（`rtdetr_mine_fp16.rknn`） | 356.4 ms | 3.11 FPS | 6.39 FPS |
-| **最终双模型拆分（INT8 + FP16 岛）** | **227.1 ms** | **4.28 FPS** | **9.82 FPS** |
+| 构建 | 单帧均值 | 单帧最优 | 1 worker | 3 worker |
+|---|---|---|---|---|
+| FP32 ONNX（ONNX Runtime，intra=8） | 1424.2 ms | — | 0.70 FPS | — |
+| 整模型 FP16（`rtdetr_mine_fp16.rknn`，300q/3L） | 321.9 ms | 320.2 ms | 2.93 FPS | 6.38 FPS |
+| 整模型 FP16（`rtdetr_zepher_l1.rknn`，300q/1L） | 284.6 ms | 283.5 ms | 3.34 FPS | 7.26 FPS |
+| 整模型 FP16（`rtdetr_zepher_q150l2.rknn`，150q/2L） | 290.7 ms | 289.7 ms | 3.32 FPS | 7.03 FPS |
+| **最终双模型拆分（INT8 + FP16 岛）** | **215.0 ms** | **214.7 ms** | **4.32 FPS** | **9.88 FPS** |
 
-相对 FP32 ONNX：单帧 **6.9×**、吞吐 **15.1×**；相对整模型 FP16：单帧 **1.57×**、吞吐 **1.54×**。
+相对 FP32 ONNX：单帧 **6.6×**、吞吐 **14.1×**；相对整模型 FP16：单帧 **1.50×**、吞吐 **1.55×**。
 
-**两个前提，缺一个数字就不可比**：
+**三个前提，缺一个数字就不可比**：
 
-1. **时钟必须锁**。默认 `rknpu_ondemand` + `simple_ondemand` 下，Mali 空载停在 300 MHz（仅为上限的 30%），同一二进制同一张图的单帧延迟在 227 – 338 ms 之间漂移，吞吐在 4.28 – 3.25 FPS 之间漂移。用 `scripts/lock_freq.sh once` 锁到上限后再测，重复 3 次方差 < 2%。
+1. **时钟必须全锁，含 DDR**。默认 `rknpu_ondemand` + `simple_ondemand` + `dmc_ondemand` 下，Mali 空载停在 300 MHz、DDR 停在 1.56 GHz，同一二进制同一张图的单帧延迟在 215 – 338 ms 之间漂移。只锁 NPU/GPU 不锁 DDR 时，均值仍在 217.7 – 241.7 ms 漂，最优值却稳定，容易被误读成“模型变快变慢”。`scripts/lock_freq.sh once` 现在会同时抬 `dmc/min_freq`。
 2. **计时口径不能混**。`--latency` 一次只推一帧、等结果再推下一帧，量单帧延迟；吞吐模式持续灌帧，`[result] aggregate` 为「帧数 / 墙钟」，此时 `[stage] e2e` 含排队等待、随 `N` 线性放大（N=120 单 worker 实测 9465 ms），不可当延迟引用。
+3. **首轮要丢掉**。全锁后第一轮均值 239 ms（冷启动），第二、三轮 216.7 / 215.0 ms；报数字用后两轮或最优值。
 
 优化阶梯（**历史记录，均取自未锁频时期且对应 `.rknn` 已丢失，无法复测**，绝对值不可与上面两表对比；各阶段来自不同构建，仅示趋势，逐级说明见 [`docs/06-performance.md`](docs/06-performance.md)）：
 
