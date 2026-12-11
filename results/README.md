@@ -20,7 +20,7 @@ COCO bbox，`maxDets = [1, 10, 500]`，548 张 val，640×640 拉伸，单位 %�
 
 ## `benchmark_ladder.csv`
 
-单帧 best-case，板上实测。阶段 2–6 为 150q/2L，阶段 0–1 为 300q/3L；两组不可直接相减。
+单帧，混合口径：阶段 0 为均值、阶段 1–6 为最优值；阶段 0–1 为 300q/3L，阶段 2–6 为 150q/2L。各阶段来自不同构建，仅示趋势，**不可逐行相减**。
 
 | 阶段 | 单帧 | 说明 |
 |---|---|---|
@@ -36,16 +36,20 @@ COCO bbox，`maxDets = [1, 10, 500]`，548 张 val，640×640 拉伸，单位 %�
 
 ## 最终版分段（300q/3L）
 
+`--latency` 单帧串行，n=25：
+
 | 段 | 耗时 | 占比 |
 |---|---|---|
-| backbone | 124 – 131 ms | 40 – 42% |
-| read | 0.2 – 0.3 ms | <0.1% |
-| bridge | 3.7 – 4.6 ms | 1.2 – 1.5% |
-| decoder | 162 – 179 ms | 52 – 57% |
-| **端到端** | **312.67 均值 / 278.36 最优** | |
+| backbone | 124 – 126 ms | 37 – 41% |
+| read | 0.3 – 0.5 ms | <0.2% |
+| bridge | 6.2 – 6.3 ms | 1.8 – 2.1% |
+| decoder | 174 – 182 ms | 52 – 60% |
+| **端到端** | **338.3 均值 / 244.5 最优** | |
 
-并发：1 worker 3.86 FPS，3 worker 9.22 FPS，4/5 worker 退化（341 / 400 ms）。
+同口径 FP16 整模型：453.4 均值 / 335.8 最优 → 延迟收益 1.34× / 1.37×。
+
+并发（吞吐模式，两者不可与上表延迟混引）：1 worker 3.25 FPS；3 worker 8.97 FPS；5 worker 10.17 FPS。同 3 worker 下 FP16 整模型 6.05 FPS，最终版 1.48×。
 
 ## 测试条件
 
-ROCK 5B（RK3588），Debian 12，定频；`RTDETR_STRETCH=1`、`RTDETR_PACKED_BRIDGE=1`、`OMP_NUM_THREADS=4`；220 图列表，`N=60`，`--warmup 20`，`--latency n=25`。未开启逐层 profiler，因此没有 `PERF_DETAIL` 层级别数据。
+ROCK 5B（RK3588），Debian 12，定频；`RTDETR_STRETCH=1`、`RTDETR_PACKED_BRIDGE=1`、`OMP_NUM_THREADS=4`；120 图列表，`--warmup 20`。延迟取 `--latency`，吞吐取持续灌帧的 `[result] aggregate`（`-N 90~120`）。未开启逐层 profiler，因此没有 `PERF_DETAIL` 层级别数据。
