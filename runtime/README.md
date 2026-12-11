@@ -14,7 +14,7 @@ ROCK 5B / RK3588 上的双模型流水线：RGA 预处理 → Model A（backbone
 | `include/pipeline.h` / `src/pipeline.cc` | 三队列流水线、worker、绑核、统计 |
 | `src/main.cc` | 参数解析、图像列表、压测输出 |
 | `tools/detect_server.cc` | stdin/stdout 二进制服务（独立编译，见下） |
-| `include/rknn_api.h` | vendored 2.3.2 头文件；**链接的库必须是 2.5.0** |
+| `include/rknn_api.h` | Rockchip RKNN SDK 随附的公开头文件（2.3.2），仅用于编译期声明；**链接的库必须是 2.5.0** |
 
 ## 编译
 
