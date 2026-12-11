@@ -1,0 +1,4 @@
+# RKNN compiler (x86_64 Linux only; Rockchip ships no Windows/macOS wheel).
+# Install exactly this version: the runtime on the board is librknnrt 2.5.0 and
+# the toolkit refuses to load artefacts built by a different major version.
+rknn-toolkit2==2.5.0

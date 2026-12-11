@@ -1,0 +1,33 @@
+# Generated artefacts and third-party payloads are never committed.
+# Anchored so that the Python package `src/dystar/build/` is not ignored.
+/artifacts/
+/build/
+/work/
+dist/
+*.rknn
+*.onnx
+*.pt
+*.raw
+*.data
+*.model
+*.quantization.cfg
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Editors / platforms
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Datasets and benchmark dumps
+datasets/
+dataset/
+results/**/*.log

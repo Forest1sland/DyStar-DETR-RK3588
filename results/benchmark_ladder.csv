@@ -1,0 +1,10 @@
+stage,config,queries_layers,precision,prefix_ms,bridge_ms,decoder_ms,e2e_mean_ms,e2e_best_ms,note
+0,full_fp16,300q/3L,FP16,,,,465,,整模型未拆分
+1,split_v1,300q/3L,prefix FP16 + decoder FP16,161.5,15.3,193.4,351,,首次 A/B 拆分
+2,split_pruned,150q/2L,mixed,139.0,17.1,128.5,300.4,270.0,剪枝档基线
+3,per_scale_decoder,150q/2L,mixed,139.8,16.3,125.4,287.7,270.6,value 通路按尺度投影
+4,folded_decoder,150q/2L,mixed,136.2,17.1,115.5,284.1,258.9,input_proj 折叠 + box-logit Clip
+5,npu_reciprocal_prefix,150q/2L,mixed,134.0,17.1,116.8,278.4,257.9,NPU 倒数 + P2 投影拆分
+6,omp_bridge,150q/2L,mixed,131.6,8.65,116.5,272.7,254.3,最终配置：bridge OpenMP 4 线程
+7,decoder_int8_experiment,150q/2L,INT8 decoder,,,crash,,,运行时崩溃 std::out_of_range: map::at
+8,decoder_o3_experiment,150q/2L,mixed,,,205.1,,,optimization_level=3 反而变慢（对照 183.0 ms）
