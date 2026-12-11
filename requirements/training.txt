@@ -1,0 +1,13 @@
+# Training and ONNX export (GPU host).
+# The model definition relies on a lightly patched Ultralytics checkout:
+#   * ultralytics/nn/backbone/starnet.py        - StarNet-S3 backbone
+#   * ultralytics/nn/modules/block.py           - SimAM (line ~548) and C3k2
+#   * ultralytics/nn/modules/head.py            - RTDETRDecoder (four-scale input)
+#   * ultralytics/nn/modules/utils.py           - export-safe 4D broadcasting
+#   * ultralytics/nn/modules/transformer.py     - export-safe attention transposes
+# See patches/README.md for the exact modification points.
+torch==2.7.1
+torchvision>=0.19
+ultralytics==8.3.0
+onnx==1.17.0
+onnxslim==0.1.34

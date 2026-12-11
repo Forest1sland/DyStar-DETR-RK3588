@@ -1,0 +1,5 @@
+model,AP,AP50,AP75,APs,APm,APl,protocol
+rtdetr-r18-baseline,26.14,43.74,26.43,18.34,35.72,40.21,coco-maxDets500-548img
+dystar-pytorch-fp32,30.45,49.33,31.49,22.72,40.88,40.67,coco-maxDets500-548img
+dystar-onnx-fp32,30.45,49.33,31.49,22.72,40.89,40.69,coco-maxDets500-548img
+dystar-rknn-300q3l,30.01,48.81,30.97,22.34,40.29,41.75,coco-maxDets500-548img

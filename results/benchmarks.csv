@@ -1,0 +1,4 @@
+config,queries_layers,precision,latency_mean_ms,latency_best_ms,fps_1,fps_3,fps_5,clock
+onnx-fp32,300q/3L,FP32,1424.2,,0.70,,,cpu-npu-gpu-ddr-pinned
+rknn-whole-fp16,300q/3L,FP16,321.9,320.2,2.93,6.38,,cpu-npu-gpu-ddr-pinned
+rknn-split,300q/3L,INT8+FP16,215.0,214.7,4.32,9.88,10.53,cpu-npu-gpu-ddr-pinned

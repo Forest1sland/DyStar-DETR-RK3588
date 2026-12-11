@@ -1,0 +1,30 @@
+Copyright (c) 2026 DyStar-DETR authors. All rights reserved.
+
+This repository contains an engineering record of a model deployment: ONNX graph
+rewriting, RKNN compilation and a C++ runtime for Rockchip RK3588.
+
+Terms
+-----
+1. The original code in `src/`, `runtime/`, `scripts/` and the documents under
+   `docs/` are released for research and engineering reference. Redistribution
+   in source or binary form requires retaining this notice.
+
+2. Parts of this work are derived from third-party projects and remain under
+   their original licenses:
+     * Ultralytics YOLO            - AGPL-3.0
+     * RT-DETR (lyuwenyu)          - Apache-2.0
+     * StarNet (xiaolai-sqlai)     - MIT
+     * SimAM (ZjjConan)            - MIT
+   The model definition in `configs/model/` and the training pipeline it assumes
+   are derived from Ultralytics and are therefore subject to AGPL-3.0. Any
+   distribution that combines those parts with this repository must comply with
+   AGPL-3.0 as well.
+
+3. No patent or trademark rights are granted. The VisDrone2019-DET dataset is
+   not distributed here and remains subject to its own terms.
+
+4. This software is provided "as is", without warranty of any kind. The authors
+   are not liable for any damage arising from its use.
+
+If you need a different licensing arrangement for the original code, contact the
+authors.
