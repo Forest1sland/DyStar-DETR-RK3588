@@ -36,20 +36,24 @@ COCO bbox，`maxDets = [1, 10, 500]`，548 张 val，640×640 拉伸，单位 %�
 
 ## 最终版分段（300q/3L）
 
-`--latency` 单帧串行，n=25：
+`--latency` 单帧串行，n=25，CPU/NPU/GPU 全部锁频：
 
 | 段 | 耗时 | 占比 |
 |---|---|---|
-| backbone | 124 – 126 ms | 37 – 41% |
-| read | 0.3 – 0.5 ms | <0.2% |
-| bridge | 6.2 – 6.3 ms | 1.8 – 2.1% |
-| decoder | 174 – 182 ms | 52 – 60% |
-| **端到端** | **338.3 均值 / 244.5 最优** | |
+| backbone | 103.5 ms | 46% |
+| read | 0.2 ms | 0.1% |
+| bridge | 3.0 ms | 1.3% |
+| decoder | 117.2 ms | 52% |
+| **端到端** | **227.1 均值 / 214.6 最优** | |
 
-同口径 FP16 整模型：453.4 均值 / 335.8 最优 → 延迟收益 1.34× / 1.37×。
+同条件 FP16 整模型：356.4 均值 / 323.5 最优 → 延迟收益 1.57× / 1.51×。
 
-并发（吞吐模式，两者不可与上表延迟混引）：1 worker 3.25 FPS；3 worker 8.97 FPS；5 worker 10.17 FPS。同 3 worker 下 FP16 整模型 6.05 FPS，最终版 1.48×。
+并发（吞吐模式，`-N 120`，不可与上表延迟混引）：1/2/3/4/5 worker 为 4.28 / 7.34 / 9.82 / 10.11 / 10.54 FPS。同 3 worker 下 FP16 整模型 6.39 FPS，最终版 1.54×。
 
 ## 测试条件
 
-ROCK 5B（RK3588），Debian 12，定频；`RTDETR_STRETCH=1`、`RTDETR_PACKED_BRIDGE=1`、`OMP_NUM_THREADS=4`；120 图列表，`--warmup 20`。延迟取 `--latency`，吞吐取持续灌帧的 `[result] aggregate`（`-N 90~120`）。未开启逐层 profiler，因此没有 `PERF_DETAIL` 层级别数据。
+ROCK 5B（RK3588），Debian 12；`RTDETR_STRETCH=1`、`RTDETR_PACKED_BRIDGE=1`、`OMP_NUM_THREADS=4`；120 图列表，`--warmup 20`。
+
+**必须锁频**：`sudo scripts/lock_freq.sh once`（CPU `performance`，NPU/GPU `min_freq = max_freq = 1.0 GHz`）。默认 DVFS 下 Mali 停在 300 MHz，单帧均值会被放大到 338 ms、单实例吞吐掉到 3.25 FPS，与上表不可比。详见 `docs/06` §6.0。
+
+未开启逐层 profiler，因此没有 `PERF_DETAIL` 层级别数据。

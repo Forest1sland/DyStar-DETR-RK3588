@@ -23,7 +23,16 @@ target_link_libraries(rtdetr_pipeline
 
 `-fopenmp` 与 `gomp` 在原工程里是用 `sed` 注入的，本仓库已固化进 `CMakeLists.txt`。
 
-**锁频**：压测前需固定 CPU/GPU/NPU 频率（`cpufreq` governor 设为 `performance`），否则 278–313 ms 的波动主要来自调频而非模型。锁频脚本不参与编译。
+**锁频**：压测前**必须**锁频，否则所有数字都不可复现。只把 CPU governor 设成 `performance` 是不够的——Mali 与 NPU 走 devfreq，默认 `simple_ondemand` / `rknpu_ondemand`，空载停在 300 MHz（Mali 上限 1.0 GHz），单帧均值会被放大 1.49×。
+
+本 BSP 内核的 devfreq 节点**没有** `userspace` governor 和 `set_freq`，所以通行的「切 userspace 再写频率」写法会静默失败。可靠做法是把 `min_freq` 抬到 `max_freq`：
+
+```bash
+sudo scripts/lock_freq.sh once     # 锁频，返回后开始压测
+sudo scripts/lock_freq.sh restore  # 复原为 ondemand / 300 MHz 下限
+```
+
+锁频成功时脚本会打印每个节点的 `min_freq` 与 `cur_freq`（均应为 1000000000）。锁频脚本不参与编译。
 
 ## 5.2 输入预处理
 
